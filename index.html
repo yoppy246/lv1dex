@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lv1図鑑メモ</title>
+<meta name="description" content="ポケモンGOのLv1登録状況を端末内で管理する個人用アプリ。検索・登録・進捗確認がオフラインで動作します。">
+<meta name="theme-color" content="#15803d" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1215" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lv1図鑑">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header class="appbar">
+  <div class="appbar-inner">
+    <h1>Lv1図鑑メモ</h1>
+    <span class="header-stat" id="headerStat" aria-live="polite">読み込み中…</span>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============ 検索・登録 ============ -->
+  <section id="view-search" class="view" aria-labelledby="searchHeading">
+    <h2 id="searchHeading" class="sr-only">検索と登録</h2>
+
+    <div class="searchbar">
+      <label class="sr-only" for="searchInput">ポケモン名または図鑑番号で検索</label>
+      <input id="searchInput" type="search" inputmode="search" autocomplete="off"
+             enterkeyhint="search" placeholder="名前・図鑑番号で検索（例: ピカチュウ / 25）">
+      <button class="qclear" id="clearSearch" type="button" aria-label="検索語を消す" hidden>×</button>
+    </div>
+
+    <div id="searchBody">
+      <div class="card" id="homeCard">
+        <h2>この端末の登録状況<span class="sub" id="homeCardSub"></span></h2>
+        <div class="stats" id="homeStats"></div>
+      </div>
+
+      <div id="recentBlock" hidden>
+        <h2 style="font-size:14px;margin:16px 2px 8px;color:var(--muted)">最近の登録</h2>
+        <div class="results" id="recentList"></div>
+      </div>
+
+      <div class="card" id="firstRunCard" hidden>
+        <h2>初回セットアップ</h2>
+        <p class="small" id="firstRunMsg" style="margin:0 0 10px">
+          この端末にはまだ登録データがありません。お手元のCSVを読み込むと、既存の登録内容がそのまま端末内に保存されます。
+          読み込みはこの端末内だけで完結し、外部へ送信されません。
+        </p>
+        <button class="btn primary block" id="gotoImport" type="button">CSVを読み込む</button>
+      </div>
+    </div>
+
+    <div id="searchResults" hidden>
+      <div class="results" id="resultList"></div>
+    </div>
+
+    <div id="familyPanel" hidden></div>
+  </section>
+
+  <!-- ============ 図鑑・進捗 ============ -->
+  <section id="view-dex" class="view" hidden aria-labelledby="dexHeading">
+    <h2 id="dexHeading" style="font-size:16px;margin:2px 2px 10px">図鑑と進捗</h2>
+
+    <div class="card">
+      <div class="stats" id="dexStats"></div>
+      <p class="note" id="dexRateNote" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="filters" id="dexStatusFilter" role="group" aria-label="表示する登録状態">
+      <button class="chipbtn" type="button" data-status="all" aria-pressed="true">すべて</button>
+      <button class="chipbtn" type="button" data-status="reg" aria-pressed="false">Lv1登録済み</button>
+      <button class="chipbtn" type="button" data-status="unreg" aria-pressed="false">未登録</button>
+      <button class="chipbtn" type="button" data-status="unknown" aria-pressed="false">入手可否が不明</button>
+    </div>
+
+    <div class="filters" id="dexGenFilter" role="group" aria-label="世代でしぼりこむ"></div>
+
+    <p class="note" id="dexListNote" style="margin:0 2px 8px"></p>
+    <div class="list" id="dexList"></div>
+    <div id="dexMoreWrap" hidden style="margin-top:10px">
+      <button class="btn block" id="dexMore" type="button">さらに表示</button>
+    </div>
+  </section>
+
+  <!-- ============ 履歴 ============ -->
+  <section id="view-history" class="view" hidden aria-labelledby="histHeading">
+    <h2 id="histHeading" style="font-size:16px;margin:2px 2px 10px">登録履歴</h2>
+    <p class="note" style="margin:0 2px 10px">
+      登録・解除の操作を新しい順に記録します。既存CSVの登録日時は記録が無いため「日時不明」として扱い、推測した日時は表示しません。
+    </p>
+    <div class="list" id="histList"></div>
+  </section>
+
+  <!-- ============ 設定 ============ -->
+  <section id="view-settings" class="view" hidden aria-labelledby="setHeading">
+    <h2 id="setHeading" style="font-size:16px;margin:2px 2px 10px">設定</h2>
+
+    <section class="card set-section">
+      <h2>表示</h2>
+      <div class="set-body">
+        <div class="theme-opts" role="radiogroup" aria-label="テーマ">
+          <label><input type="radio" name="theme" value="auto">端末に合わせる</label>
+          <label><input type="radio" name="theme" value="light">ライト</label>
+          <label><input type="radio" name="theme" value="dark">ダーク</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="card set-section">
+      <h2>データのインポート</h2>
+      <div class="set-body stack">
+        <p class="note" style="margin:0">
+          CSV（既存の台帳と同じ列）またはJSONバックアップを読み込みます。読み込み前に件数・重複・エラーを確認できます。
+          既に登録解除したものは取り込みで復活しません。
+        </p>
+        <input type="file" id="fileInput" accept=".csv,.json,text/csv,application/json" hidden>
+        <div class="btn-row">
+          <button class="btn primary" id="pickCsv" type="button">CSVを選ぶ</button>
+          <button class="btn" id="pickJson" type="button">JSONを選ぶ</button>
+        </div>
+        <div id="importPreview" hidden></div>
+      </div>
+    </section>
+
+    <section class="card set-section">
+      <h2>エクスポート・バックアップ</h2>
+      <div class="set-body stack">
+        <div class="btn-row">
+          <button class="btn" id="exportCsv" type="button">CSVを書き出す</button>
+          <button class="btn" id="exportJson" type="button">JSONバックアップ</button>
+        </div>
+        <p class="note" style="margin:0">
+          JSONバックアップは登録・解除履歴・メモ・設定を含みます。復元は「置き換え」と「統合」から選べます。
+        </p>
+        <button class="btn ghost" id="restoreJson" type="button">JSONから復元</button>
+      </div>
+    </section>
+
+    <section class="card set-section">
+      <h2>ソースコード</h2>
+      <div class="set-body stack">
+        <p class="note" style="margin:0">
+          アプリのファイル一式をZIPで書き出します。GitHub Pages などの無料ホスティングにそのまま置けば動きます。
+          端末内の登録データはZIPに含まれません（データはJSONバックアップで移してください）。
+        </p>
+        <button class="btn" id="exportZip" type="button">ソースコードをZIPで書き出す</button>
+      </div>
+    </section>
+
+    <section class="card set-section">
+      <h2>この端末のデータ</h2>
+      <div class="set-body">
+        <dl class="kv" id="dataStats"></dl>
+      </div>
+    </section>
+
+    <section class="card set-section">
+      <h2>このアプリについて</h2>
+      <div class="set-body stack">
+        <p class="note" style="margin:0">
+          ポケモン名・全国図鑑番号・進化系統のマスターデータ出典：
+          <br>・日本語名: <a href="https://github.com/sindresorhus/pokemon" rel="noopener" target="_blank">sindresorhus/pokemon</a>（data/ja.json）
+          <br>・進化系統・世代・地方フォルム: <a href="https://pokeapi.co/" rel="noopener" target="_blank">PokeAPI</a> v2 CSV データ一式
+          <br>いずれもアプリ内に同梱し、検索時に外部APIへはアクセスしません。
+        </p>
+        <p class="note" style="margin:0">
+          登録内容はこの端末のIndexedDBにのみ保存されます。クラウド同期は行いません。ブラウザのサイトデータを消去すると登録内容も消えるため、ときどきJSONバックアップを保存してください。
+        </p>
+        <p class="note" style="margin:0">バージョン <span id="appVersion">-</span> / オフライン対応（PWA）</p>
+        <button class="btn danger-ghost small" id="wipeBtn" type="button" style="align-self:flex-start">端末内データを初期化…</button>
+      </div>
+    </section>
+  </section>
+</main>
+
+
+<nav class="tabbar" aria-label="メインナビゲーション">
+  <button class="tab is-active" type="button" data-view="search" aria-current="page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+    <span>検索</span>
+  </button>
+  <button class="tab" type="button" data-view="dex">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M8 3v18"/></svg>
+    <span>図鑑</span>
+  </button>
+  <button class="tab" type="button" data-view="history">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+    <span>履歴</span>
+  </button>
+  <button class="tab" type="button" data-view="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    <span>設定</span>
+  </button>
+</nav>
+
+<div id="toastRoot" class="toast-root" aria-live="polite"></div>
+<div id="modalRoot"></div>
+
+<script src="js/csv.js"></script>
+<script src="js/master.js"></script>
+<script src="js/store.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

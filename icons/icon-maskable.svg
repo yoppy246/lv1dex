@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Lv1図鑑メモ">
+  <rect width="512" height="512" fill="#15803d"/>
+  <rect x="150" y="132" width="212" height="248" rx="24" fill="#ffffff"/>
+  <rect x="150" y="132" width="46" height="248" rx="24" fill="#0f5132"/>
+  <rect x="222" y="198" width="112" height="20" rx="10" fill="#15803d"/>
+  <rect x="222" y="242" width="112" height="20" rx="10" fill="#a6d5b7"/>
+  <rect x="222" y="286" width="72" height="20" rx="10" fill="#a6d5b7"/>
+</svg>
